@@ -73,6 +73,7 @@ import androidx.viewpager.widget.ViewPager;
 import com.termux.x11.extrakeys.ExtraKeysInfo;
 import com.termux.x11.input.InputEventSender;
 import com.termux.x11.input.InputStub;
+import com.termux.x11.input.LenovoPenButtonMapper;
 import com.termux.x11.input.TouchInputHandler;
 import com.termux.x11.utils.ImeHeightProvider;
 import com.termux.x11.utils.KeyInterceptor;
@@ -99,6 +100,7 @@ public class MainActivity extends AppCompatActivity {
     private final Runnable connectRetry = this::tryConnect;
     FrameLayout frm;
     TouchInputHandler mInputHandler;
+    private LenovoPenButtonMapper mLenovoPenMapper;
     protected ICmdEntryInterface service = null;
     public TermuxX11ExtraKeys mExtraKeys;
     private DisplayManager displayManager;
@@ -286,6 +288,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+
     /** Unwraps the {@link MainActivity} a view's {@link Context} was inflated with, if any. */
     public static MainActivity findActivity(Context context) {
         while (context instanceof ContextWrapper) {
@@ -334,6 +337,8 @@ public class MainActivity extends AppCompatActivity {
         View lorieParent = (View) lorieView.getParent();
 
         mInputHandler = new TouchInputHandler(this, new InputEventSender(this, lorieView));
+        mLenovoPenMapper = new LenovoPenButtonMapper(this, mInputHandler);
+        mLenovoPenMapper.reloadPreferences(prefs);
         mLorieKeyListener = (v, k, e) -> {
             InputDevice dev = e.getDevice();
             boolean result = mInputHandler.sendKeyEvent(e);
@@ -819,6 +824,8 @@ public class MainActivity extends AppCompatActivity {
         LorieView lorieView = getLorieView();
 
         mInputHandler.reloadPreferences(prefs);
+        if (mLenovoPenMapper != null)
+            mLenovoPenMapper.reloadPreferences(prefs);
         lorieView.reloadPreferences(prefs);
 
         if (mExtraKeys != null)
@@ -1041,6 +1048,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public boolean handleKey(KeyEvent e) {
+        if (mLenovoPenMapper != null && mLenovoPenMapper.onKeyEvent(e))
+            return true;
         if (filterOutWinKey && (e.getKeyCode() == KEYCODE_META_LEFT || e.getKeyCode() == KEYCODE_META_RIGHT || e.isMetaPressed()))
             return false;
         return mLorieKeyListener.onKey(getLorieView(), e.getKeyCode(), e);
