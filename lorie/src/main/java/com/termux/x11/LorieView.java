@@ -392,6 +392,7 @@ public class LorieView extends FrameLayout implements InputStub {
         }
     };
 
+    public LorieView(Context context) { this(context, null); }
     public LorieView(Context context, AttributeSet attrs) { super(context, attrs); }
 
     {
@@ -493,6 +494,10 @@ public class LorieView extends FrameLayout implements InputStub {
             requestFocus();
             mIMM.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0);
         }
+    }
+
+    public boolean isKeyboardVisible() {
+        return keyboardVisible;
     }
 
     private Prefs mPrefs;
@@ -765,8 +770,6 @@ public class LorieView extends FrameLayout implements InputStub {
         }
         if (activity != null && activity.mInputHandler != null) {
             activity.mInputHandler.refreshInputDevices();
-        } else {
-            TouchInputHandler.refreshInputDevices();
         }
     }
 
@@ -948,8 +951,6 @@ public class LorieView extends FrameLayout implements InputStub {
 
         if (activity != null && activity.mInputHandler != null) {
             activity.mInputHandler.refreshInputDevices();
-        } else {
-            TouchInputHandler.refreshInputDevices();
         }
     }
 
