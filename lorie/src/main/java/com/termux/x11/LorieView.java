@@ -76,6 +76,11 @@ public class LorieView extends FrameLayout implements InputStub {
         void inputTransformChanged(int screenWidth, int screenHeight, Matrix inputTransform);
     }
 
+    public interface SurfaceListener {
+        void onWindowChanged(Surface surface);
+        void onCursorWindowChanged(Surface surface);
+    }
+
     private ClipboardManager clipboard;
     private long lastClipboardTimestamp = 0;
     private boolean isUpdatingFromX11 = false;
@@ -86,6 +91,7 @@ public class LorieView extends FrameLayout implements InputStub {
     private final InputMethodManager mIMM = (InputMethodManager)getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
     private final MainActivity activity = MainActivity.findActivity(getContext());
     private Callback mCallback;
+    private SurfaceListener mSurfaceListener;
     private final Point p = new Point();
     private final Rect contentInsets = new Rect();
     private final Rect availableRect = new Rect();
@@ -178,7 +184,7 @@ public class LorieView extends FrameLayout implements InputStub {
         }
 
         void sendKeysWithoutCtrlAlt(Runnable keys) {
-            if (activity.mExtraKeys != null)
+            if (activity != null && activity.mExtraKeys != null)
                 activity.mExtraKeys.withoutCtrlAlt(keys);
             else
                 keys.run();
@@ -366,6 +372,8 @@ public class LorieView extends FrameLayout implements InputStub {
         @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int f, int width, int height) {
             if (activity != null)
                 activity.windowChanged(holder.getSurface());
+            if (mSurfaceListener != null)
+                mSurfaceListener.onWindowChanged(holder.getSurface());
             width = getMeasuredWidth();
             height = getMeasuredHeight();
 
@@ -376,6 +384,8 @@ public class LorieView extends FrameLayout implements InputStub {
         @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
             if (activity != null)
                 activity.windowChanged(null);
+            if (mSurfaceListener != null)
+                mSurfaceListener.onWindowChanged(null);
         }
     };
     private final SurfaceHolder.Callback mCursorSurfaceCallback = new SurfaceHolder.Callback() {
@@ -384,11 +394,15 @@ public class LorieView extends FrameLayout implements InputStub {
         @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int f, int width, int height) {
             if (activity != null)
                 activity.cursorWindowChanged(holder.getSurface());
+            if (mSurfaceListener != null)
+                mSurfaceListener.onCursorWindowChanged(holder.getSurface());
         }
 
         @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
             if (activity != null)
                 activity.cursorWindowChanged(null);
+            if (mSurfaceListener != null)
+                mSurfaceListener.onCursorWindowChanged(null);
         }
     };
 
@@ -437,13 +451,27 @@ public class LorieView extends FrameLayout implements InputStub {
         triggerCallback();
     }
 
+    public void setSurfaceListener(SurfaceListener listener) {
+        mSurfaceListener = listener;
+    }
+
+    public SurfaceView getPictureView() {
+        return pictureView;
+    }
+
     /** Hands the surface over to the X server that has missed it. */
-    void sendSurface() {
+    public void sendSurface() {
         Surface surface = pictureView.getHolder().getSurface();
         Surface cursorSurface = cursorView.getHolder().getSurface();
+        Surface validSurface = surface != null && surface.isValid() ? surface : null;
+        Surface validCursorSurface = cursorSurface != null && cursorSurface.isValid() ? cursorSurface : null;
         if (activity != null) {
-            activity.windowChanged(surface != null && surface.isValid() ? surface : null);
-            activity.cursorWindowChanged(cursorSurface != null && cursorSurface.isValid() ? cursorSurface : null);
+            activity.windowChanged(validSurface);
+            activity.cursorWindowChanged(validCursorSurface);
+        }
+        if (mSurfaceListener != null) {
+            mSurfaceListener.onWindowChanged(validSurface);
+            mSurfaceListener.onCursorWindowChanged(validCursorSurface);
         }
         updateViewport();
     }
